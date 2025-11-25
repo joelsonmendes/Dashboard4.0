@@ -1,0 +1,16 @@
+
+Sua planilha deve ter essas colunas (linha 1):
+
+
+Ano | Mes | Filial | TipoVeiculo | Receita | Custo | Pedidos
+
+
+
+----------------------------------------------------------------------------------------
+
+EXEMPLO: 
+
+Ano    | Mes      | Filial          | TipoVeiculo | Receita      | Custo        | Pedidos
+
+
+2024 | Janeiro | Campinas | Truck            | 48000000 | 29000000 | 25000

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Dashboard Logística • SENAI HUB</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Dashboard logístico para análise de receitas e custos - SENAI HUB">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- LIBS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #38bdf8;
+      --secondary-color: #2563eb;
+      --dark-bg: #020617;
+      --card-bg: #1e293b;
+      --success-color: #22c55e;
+      --warning-color: #eab308;
+      --danger-color: #ef4444;
+    }
+
+    * { 
+      box-sizing: border-box; 
+      font-family: "Segoe UI", Arial, sans-serif; 
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #0f172a, var(--dark-bg));
+      color: white;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--dark-bg);
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--primary-color);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+    }
+
+    .logo {
+      height: 70px;
+      width: auto;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.3));
+      transition: transform 0.3s ease;
+    }
+
+    .logo:hover {
+      transform: scale(1.05);
+    }
+
+    h1 {
+      font-size: 22px;
+      color: var(--primary-color);
+      text-align: center;
+      margin: 0;
+    }
+
+    .container {
+      padding: 20px;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .filters {
+      background: rgba(0,0,0,.5);
+      padding: 15px;
+      border-radius: 15px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .filters select,
+    .filters input,
+    .filters button {
+      padding: 10px 15px;
+      border-radius: 10px;
+      border: none;
+      min-width: 150px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .filters select:focus,
+    .filters input:focus {
+      outline: 2px solid var(--primary-color);
+    }
+
+    .filters button {
+      background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+      color: white;
+      cursor: pointer;
+    }
+
+    .filters button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(56, 189, 248, 0.4);
+    }
+
+    .kpis {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .kpi {
+      background: linear-gradient(160deg, var(--dark-bg), var(--card-bg));
+      border: 1px solid var(--secondary-color);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(56,189,248,0.25);
+      text-align: center;
+      transition: transform 0.3s ease;
+    }
+
+    .kpi:hover {
+      transform: translateY(-5px);
+    }
+
+    .kpi h3 {
+      color: var(--primary-color);
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+
+    .kpi span {
+      font-size: 26px;
+      font-weight: bold;
+      display: block;
+    }
+
+    .green { color: var(--success-color); }
+    .yellow { color: var(--warning-color); }
+    .red { color: var(--danger-color); }
+
+    .charts {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: linear-gradient(160deg, var(--dark-bg), var(--card-bg));
+      padding: 20px;
+      border-radius: 20px;
+      border: 1px solid var(--primary-color);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: var(--primary-color);
+      text-align: center;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 300px !important;
+    }
+
+    footer {
+      background: var(--dark-bg);
+      color: var(--primary-color);
+      padding: 20px;
+      text-align: center;
+      margin-top: 40px;
+      font-size: 14px;
+      border-top: 1px solid var(--primary-color);
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: var(--primary-color);
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        text-align: center;
+        gap: 15px;
+      }
+      
+      .logo {
+        height: 60px;
+      }
+      
+      .filters {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .filters select,
+      .filters input,
+      .filters button {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      .charts {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 10px;
+      }
+      
+      .kpis {
+        grid-template-columns: 1fr;
+      }
+      
+      .logo {
+        height: 50px;
+      }
+      
+      h1 {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo-container">
+      <img src="logo.png" alt="SENAI HUB - Inovação e Tecnologia" class="logo">
+    </div>
+    <h1>Dashboard Logístico – SENAI HUB</h1>
+  </header>
+
+  <div class="container" id="dashboard">
+    <div class="filters">
+      <input type="file" id="uploadExcel" accept=".xlsx, .xls"/>
+      
+      <select id="fano">
+        <option value="Todos">Ano</option>
+      </select>
+      
+      <select id="ffilial">
+        <option value="Todos">Filial</option>
+      </select>
+      
+      <select id="fveiculo">
+        <option value="Todos">Tipo Veículo</option>
+      </select>
+      
+      <button onclick="exportarPDF()">Exportar PDF</button>
+      <button onclick="exportarExcel()">Exportar Excel</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <p>Processando dados...</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <h3>Receita Bruta</h3>
+        <span id="receita">R$ 0</span>
+      </div>
+      
+      <div class="kpi">
+        <h3>Custo Total</h3>
+        <span id="custo">R$ 0</span>
+      </div>
+      
+      <div class="kpi">
+        <h3>Resultado</h3>
+        <span id="resultado">R$ 0</span>
+      </div>
+      
+      <div class="kpi">
+        <h3>Margem %</h3>
+        <span id="margem">0%</span>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="card">
+        <h3>Receita x Custo</h3>
+        <canvas id="grafico1"></canvas>
+      </div>
+      
+      <div class="card">
+        <h3>Receita por Filial</h3>
+        <canvas id="grafico2"></canvas>
+      </div>
+      
+      <div class="card">
+        <h3>Custo por Tipo de Veículo</h3>
+        <canvas id="grafico3"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Desenvolvido por Joelson M. Mendes - SENAI HUB Inovação e Tecnologia
+  </footer>
+
+  <script>
+    // Variáveis globais
+    let dados = [];
+    let g1, g2, g3;
+
+    // Elementos DOM
+    const elements = {
+      receita: document.getElementById('receita'),
+      custo: document.getElementById('custo'),
+      resultado: document.getElementById('resultado'),
+      margem: document.getElementById('margem'),
+      grafico1: document.getElementById('grafico1'),
+      grafico2: document.getElementById('grafico2'),
+      grafico3: document.getElementById('grafico3'),
+      fano: document.getElementById('fano'),
+      ffilial: document.getElementById('ffilial'),
+      fveiculo: document.getElementById('fveiculo'),
+      loading: document.getElementById('loading')
+    };
+
+    // Função para mostrar/ocultar loading
+    function toggleLoading(show) {
+      if (show) {
+        elements.loading.classList.add('show');
+      } else {
+        elements.loading.classList.remove('show');
+      }
+    }
+
+    // Função para limpar e converter valores
+    function limparValor(valor) {
+      if (!valor || valor === "") return 0;
+      
+      if (typeof valor === 'number') return valor;
+      
+      const strValor = valor.toString().trim();
+      
+      let valorLimpo = strValor
+        .replace("R$", "")
+        .replace(/\./g, "")
+        .replace(",", ".")
+        .trim();
+        
+      const numero = Number(valorLimpo);
+      
+      return isNaN(numero) ? 0 : numero;
+    }
+
+    // Processar arquivo Excel
+    document.getElementById('uploadExcel').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      toggleLoading(true);
+      
+      const reader = new FileReader();
+
+      reader.onload = function(event) {
+        try {
+          const data = new Uint8Array(event.target.result);
+          const workbook = XLSX.read(data, {type: 'array'});
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+          dados = XLSX.utils.sheet_to_json(sheet, {defval: ""});
+
+          atualizarFiltros();
+          gerarKPIs();
+          gerarGraficos();
+          
+          toggleLoading(false);
+        } catch (error) {
+          console.error("Erro ao processar arquivo:", error);
+          alert("Erro ao processar o arquivo. Verifique se é um arquivo Excel válido.");
+          toggleLoading(false);
+        }
+      };
+
+      reader.onerror = function() {
+        alert("Erro ao ler o arquivo.");
+        toggleLoading(false);
+      };
+
+      reader.readAsArrayBuffer(file);
+    });
+
+    // Atualizar opções dos filtros
+    function atualizarFiltros() {
+      const anos = [...new Set(dados.map(d => d.ANO).filter(Boolean))];
+      const filiais = [...new Set(dados.map(d => d.FILIAL).filter(Boolean))];
+      const veiculos = [...new Set(dados.map(d => d.TIPOVEICULO).filter(Boolean))];
+
+      elements.fano.innerHTML = `<option value="Todos">Ano</option>`;
+      elements.ffilial.innerHTML = `<option value="Todos">Filial</option>`;
+      elements.fveiculo.innerHTML = `<option value="Todos">Tipo Veículo</option>`;
+
+      anos.forEach(a => elements.fano.innerHTML += `<option>${a}</option>`);
+      filiais.forEach(f => elements.ffilial.innerHTML += `<option>${f}</option>`);
+      veiculos.forEach(v => elements.fveiculo.innerHTML += `<option>${v}</option>`);
+    }
+
+    // Event listeners para filtros
+    document.querySelectorAll("select").forEach(e => {
+      e.addEventListener("change", () => {
+        gerarKPIs();
+        gerarGraficos();
+      });
+    });
+
+    // Filtrar dados
+    function dadosFiltrados() {
+      return dados.filter(d =>
+        (elements.fano.value == "Todos" || d.ANO == elements.fano.value) &&
+        (elements.ffilial.value == "Todos" || d.FILIAL == elements.ffilial.value) &&
+        (elements.fveiculo.value == "Todos" || d.TIPOVEICULO == elements.fveiculo.value)
+      );
+    }
+
+    // Gerar KPIs
+    function gerarKPIs() {
+      let receita = 0;
+      let custo = 0;
+
+      dadosFiltrados().forEach(d => {
+        const r = Object.keys(d).find(k => k.trim().toUpperCase() == "RECEITA");
+        const c = Object.keys(d).find(k => k.trim().toUpperCase() == "CUSTO");
+
+        receita += r ? limparValor(d[r]) : 0;
+        custo   += c ? limparValor(d[c]) : 0;
+      });
+
+      const resultado = receita - custo;
+      const margem = receita > 0 ? (resultado / receita * 100).toFixed(2) : 0;
+
+      elements.receita.innerText = `R$ ${receita.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+      elements.custo.innerText = `R$ ${custo.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+      elements.resultado.innerText = `R$ ${resultado.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+      elements.margem.innerText = `${margem}%`;
+      elements.margem.className = "";
+
+      if (margem >= 30) elements.margem.classList.add("green");
+      else if (margem >= 15) elements.margem.classList.add("yellow");
+      else elements.margem.classList.add("red");
+    }
+
+    // Gerar gráficos
+    function gerarGraficos() {
+      const dadosF = dadosFiltrados();
+
+      if (dadosF.length === 0) {
+        if (g1) g1.destroy();
+        if (g2) g2.destroy();
+        if (g3) g3.destroy();
+        return;
+      }
+
+      let receita = 0;
+      let custo = 0;
+
+      dadosF.forEach(d => {
+        const r = Object.keys(d).find(k => k.trim().toUpperCase() == "RECEITA");
+        const c = Object.keys(d).find(k => k.trim().toUpperCase() == "CUSTO");
+
+        receita += r ? limparValor(d[r]) : 0;
+        custo   += c ? limparValor(d[c]) : 0;
+      });
+
+      // Gráfico 1: Receita vs Custo
+      if (g1) g1.destroy();
+      g1 = new Chart(elements.grafico1, {
+        type: 'bar',
+        data: {
+          labels: ['Receita', 'Custo'],
+          datasets: [{
+            data: [receita, custo],
+            backgroundColor: ['#22c55e', '#ef4444'],
+            borderColor: ['#16a34a', '#dc2626'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `R$ ${context.raw.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return 'R$ ' + value.toLocaleString('pt-BR');
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Gráfico 2: Receita por Filial
+      let filiais = {};
+      dadosF.forEach(d => {
+        const r = Object.keys(d).find(k => k.trim().toUpperCase() == "RECEITA");
+        if (d.FILIAL) {
+          filiais[d.FILIAL] = (filiais[d.FILIAL] || 0) + (r ? limparValor(d[r]) : 0);
+        }
+      });
+
+      if (g2) g2.destroy();
+      g2 = new Chart(elements.grafico2, {
+        type: 'pie',
+        data: {
+          labels: Object.keys(filiais),
+          datasets: [{
+            data: Object.values(filiais),
+            backgroundColor: [
+              '#3b82f6', '#ef4444', '#10b981', '#f59e0b', 
+              '#8b5cf6', '#06b6d4', '#f97316', '#84cc16'
+            ],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const value = context.raw;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = ((value / total) * 100).toFixed(1);
+                  return `${context.label}: R$ ${value.toLocaleString('pt-BR')} (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Gráfico 3: Custo por Tipo de Veículo
+      let veiculos = {};
+      dadosF.forEach(d => {
+        const c = Object.keys(d).find(k => k.trim().toUpperCase() == "CUSTO");
+        if (d.TIPOVEICULO) {
+          veiculos[d.TIPOVEICULO] = (veiculos[d.TIPOVEICULO] || 0) + (c ? limparValor(d[c]) : 0);
+        }
+      });
+
+      if (g3) g3.destroy();
+      g3 = new Chart(elements.grafico3, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(veiculos),
+          datasets: [{
+            data: Object.values(veiculos),
+            backgroundColor: '#f59e0b',
+            borderColor: '#d97706',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `R$ ${context.raw.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return 'R$ ' + value.toLocaleString('pt-BR');
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Exportar PDF
+    function exportarPDF() {
+      if (dados.length === 0) {
+        alert("Não há dados para exportar. Por favor, carregue um arquivo Excel primeiro.");
+        return;
+      }
+      
+      const element = document.getElementById('dashboard');
+      const opt = {
+        margin: 10,
+        filename: 'Dashboard_SENAI.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      
+      html2pdf().set(opt).from(element).save();
+    }
+
+    // Exportar Excel
+    function exportarExcel() {
+      if (dados.length === 0) {
+        alert("Não há dados para exportar. Por favor, carregue um arquivo Excel primeiro.");
+        return;
+      }
+      
+      const ws = XLSX.utils.json_to_sheet(dadosFiltrados());
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Relatório");
+      XLSX.writeFile(wb, "Relatorio_SENAI.xlsx");
+    }
+
+    // Service Worker para PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register("sw.js")
+        .then(registration => {
+          console.log('Service Worker registrado com sucesso:', registration);
+        })
+        .catch(error => {
+          console.log('Falha ao registrar Service Worker:', error);
+        });
+    }
+  </script>
+</body>
+</html>
